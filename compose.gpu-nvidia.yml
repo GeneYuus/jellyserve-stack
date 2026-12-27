@@ -1,0 +1,21 @@
+# Optional override: NVIDIA NVENC hardware acceleration (requires nvidia-container-toolkit)
+# Usage: docker compose -f docker-compose.yml -f compose.gpu-nvidia.yml up -d
+services:
+  jellyfin:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  media-medic:
+    environment:
+      VIDEO_TRANSCODE_HW_ACCEL: nvenc
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

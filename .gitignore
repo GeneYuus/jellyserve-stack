@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Live service configs, databases, and logs
+config/
+data/
+staging/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.bak
+*.log
+
+# OS & editor junk
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/

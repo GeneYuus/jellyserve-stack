@@ -1,0 +1,11 @@
+# Optional override: Intel QuickSync / VAAPI hardware acceleration (Linux hosts)
+# Usage: docker compose -f docker-compose.yml -f compose.gpu-intel.yml up -d
+services:
+  jellyfin:
+    devices:
+      - /dev/dri:/dev/dri
+  media-medic:
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      VIDEO_TRANSCODE_HW_ACCEL: qsv

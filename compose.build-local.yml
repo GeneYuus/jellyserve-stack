@@ -1,0 +1,7 @@
+# Optional override: build media-medic locally from source instead of pulling GHCR.
+# Usage: docker compose -f docker-compose.yml -f compose.build-local.yml up -d --build
+services:
+  media-medic:
+    build:
+      context: ${MEDIA_MEDIC_SOURCE_DIR:-./media-medic}
+      dockerfile: Dockerfile
