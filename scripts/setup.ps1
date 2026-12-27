@@ -23,8 +23,7 @@ if ($envRaw -match '(?m)^ARR_WEBHOOK_SECRET=\s*$') {
 }
 
 function Get-EnvVal([string]$key, [string]$defaultVal) {
-  $m = [regex]::Match($envRaw, "(?m)^\s*$key=([^
-]*)")
+  $m = [regex]::Match($envRaw, "(?m)^\s*$key=([^\r\n]*)")
   if ($m.Success -and $m.Groups[1].Value.Trim()) { return $m.Groups[1].Value.Trim() }
   return $defaultVal
 }

@@ -116,7 +116,7 @@ docker compose -f docker-compose.yml -f compose.gpu-nvidia.yml up -d
 ```bash
 ./scripts/verify.sh        # Linux / macOS
 # or
-.\scriptserify.ps1       # Windows PowerShell
+.\scripts\verify.ps1       # Windows PowerShell
 ```
 
 Checks: Stack Audit & Gatekeeper compliance, Seerr Docker DNS reachability, Prowlarr Watchdog dry-run, Download Bridge, `ARR_PATH_MAPS` writability, and a live synthetic H.264 + DTS Radarr webhook → FFmpeg staged remux → post-swap loop suppression → automatic cleanup.
