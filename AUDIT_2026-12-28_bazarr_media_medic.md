@@ -11,3 +11,6 @@
   2. Confirm CONFIG_ROOT, MEDIA_ROOT, STAGING_ROOT, BAZARR_URL, and BAZARR_API_KEY in .env before compose recreate.
   3. Re-test Sonarr/Radarr in Bazarr UI if SignalR badges still show DOWN.
   4. Review ackups/ and hook scripts (scripts/hooks/*.sh) for .gitignore / secret hygiene.
+
+## Location Inventory Reference
+- Full scan: patches/media-medic/LOCATIONS_INVENTORY.txt

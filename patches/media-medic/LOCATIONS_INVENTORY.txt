@@ -1,0 +1,162 @@
+﻿=== LOCATIONS INVENTORY (2026-12-28) ===
+
+--- DOCKER INSPECT ---
+[media-medic]
+Image=jellyserve-media-medic | WorkingDir=/app
+Labels: {"com.docker.compose.config-hash":"5897a1a3dc0bb80aadac23828d864267e18e6f703b138c1f493ef9946100dabe","com.docker.compose.container-number":"1","com.docker.compose.depends_on":"","com.docker.compose.image":"sha256:f8c2dbb21e3cf6a202a26ac59de4695229fb31a1f8c07f4a57d367b1ba910a0a","com.docker.compose.oneoff":"False","com.docker.compose.project":"jellyserve","com.docker.compose.project.config_files":"D:\\Jellyserve\\docker-compose.yml","com.docker.compose.project.working_dir":"D:\\Jellyserve","com.docker.compose.replace":"media-medic","com.docker.compose.service":"media-medic","com.docker.compose.version":"5.8.1","com.mediamedic.app":"Media Medic","com.mediamedic.short_name":"MM","dev.quenary.tugtainer.protected":"true","org.opencontainers.image.description":"Local media organization, Folder Sovereignty music auditor, and Roku video hub for Jellyfin, Control4, Radarr, and Sonarr.","org.opencontainers.image.title":"MM ΓÇö Media Medic"}
+Mounts:
+  bind: D:/Control4/Backups -> /control4 (RW=true)
+  volume: /var/lib/docker/volumes/jellyserve_music_curator_data/_data -> /data (RW=true)
+  bind: /run/desktop/mnt/host/c/Jellyserve/RemuxOut -> /remux-out (RW=true)
+  bind: /run/desktop/mnt/host/c/Jellyserve/RemuxWork -> /remux-work (RW=true)
+  bind: /run/desktop/mnt/host/c/Temp/media-medic -> /staging (RW=true)
+  bind: /run/desktop/mnt/host/d/Jellymedia/Movies -> /media/movies (RW=true)
+  bind: /run/desktop/mnt/host/d/Jellymedia/Music -> /media/music (RW=true)
+  bind: /run/desktop/mnt/host/d/Jellymedia/TV -> /media/tv (RW=true)
+  bind: /run/desktop/mnt/host/d/Jellymedia/Music -> /music/jellyfin (RW=true)
+[bazarr]
+Image=lscr.io/linuxserver/bazarr:latest | WorkingDir=/
+Labels: {"build_version":"Linuxserver.io version:- v1.6.3-ls378 Build-date:- 2026-12-23T01:20:08+00:00","com.docker.compose.config-hash":"e6bf0235fc7bbccf6d86c28d51185e51e1924bcf3cba38c53f60688670a626a9","com.docker.compose.container-number":"1","com.docker.compose.depends_on":"","com.docker.compose.image":"sha256:2d7c552d6fdd3c5da3f95f9c0c8dda9dd67f776ece05678ce3b4322a110853f1","com.docker.compose.oneoff":"False","com.docker.compose.project":"jellyserve","com.docker.compose.project.config_files":"D:\\Jellyserve\\docker-compose.yml","com.docker.compose.project.working_dir":"D:\\Jellyserve","com.docker.compose.service":"bazarr","com.docker.compose.version":"5.8.1","maintainer":"chbmb","org.opencontainers.image.authors":"linuxserver.io","org.opencontainers.image.created":"2026-12-23T01:20:08+00:00","org.opencontainers.image.description":"[Bazarr](https://www.bazarr.media/) is a companion application to Sonarr and Radarr. It can manage and download subtitles based on your requirements. You define your preferences by TV show or movie and Bazarr takes care of everything for you.","org.opencontainers.image.documentation":"https://docs.linuxserver.io/images/docker-bazarr","org.opencontainers.image.licenses":"GPL-3.0-only","org.opencontainers.image.ref.name":"7dfbeca5001711c2d453b7e2b803a628a9acfcc3","org.opencontainers.image.revision":"7dfbeca5001711c2d453b7e2b803a628a9acfcc3","org.opencontainers.image.source":"https://github.com/linuxserver/docker-bazarr","org.opencontainers.image.title":"Bazarr","org.opencontainers.image.url":"https://github.com/linuxserver/docker-bazarr/packages","org.opencontainers.image.vendor":"linuxserver.io","org.opencontainers.image.version":"v1.6.3-ls378"}
+Mounts:
+  bind: D:/Jellyserve/Bazarr/config -> /config (RW=true)
+  bind: D:/Jellymedia/Movies -> /media/movies (RW=true)
+  bind: D:/Jellymedia/TV -> /media/tv (RW=true)
+
+--- IMAGE HISTORY (jellyserve-media-medic) ---
+  CMD ["uvicorn" "backend.main:app" "--host" "0.0.0.0" "--port" "3090"]
+  HEALTHCHECK {Test:[CMD-SHELL curl -fsS http://127.0.0.1:3090/api/health || exit 1] Interval:30s Timeout:5s StartPeriod:15s StartInterval:0s Retries:3}
+  EXPOSE 3090/tcp
+  RUN /bin/sh -c mkdir -p /data /data/rollback_art /staging /media/music /media/movies /media/tv # buildkit
+  COPY /app/dist ./static # buildkit
+  COPY backend ./backend # buildkit
+  RUN /bin/sh -c pip install --no-cache-dir -r ./backend/requirements.txt # buildkit
+  COPY backend/requirements.txt ./backend/requirements.txt # buildkit
+  WORKDIR /app
+  RUN /bin/sh -c apt-get update     && apt-get install -y --no-install-recommends ffmpeg curl tzdata     && rm -rf /var/lib/apt/lists/* # buildkit
+  ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=America/New_York APP_NAME=Media Medic APP_SHORT=MM MEDIA_MEDIC_DB_PATH=/data/media_medic.db MEDIA_MEDIC_STATIC_DIR=/app/static MUSIC_ROOT=/media/music MOVIES_ROOT=/media/movies TV_ROOT=/media/tv STAGING_ROOT=/staging JELLYFIN_URL=http://jellyfin:8096 JELLYFIN_MUSIC_LIB_ID=7e64e319657a9516ec78490da03edccb RADARR_URL=http://radarr:7878 SONARR_URL=http://sonarr:8989 ARR_AUTO_REMUX_ON_IMPORT=false RELOCATE_FILES_DEFAULT=false EXTERNAL_ENRICHMENT_DEFAULT=false MIN_FREE_SPACE_MULTIPLIER=1.15
+  LABEL org.opencontainers.image.title=MM ΓÇö Media Medic org.opencontainers.image.description=Local media organization, Folder Sovereignty music auditor, and Roku video hub for Jellyfin, Control4, Radarr, and Sonarr. com.mediamedic.app=Media Medic com.mediamedic.short_name=MM
+  CMD ["python3"]
+  RUN /bin/sh -c set -eux;  for src in idle3 pip3 pydoc3 python3 python3-config; do   dst="$(echo "$src" | tr -d 3)";   [ -s "/usr/local/bin/$src" ];   [ ! -e "/usr/local/bin/$dst" ];   ln -svT "$src" "/usr/local/bin/$dst";  done # buildkit
+  RUN /bin/sh -c set -eux;   savedAptMark="$(apt-mark showmanual)";  apt-get update;  apt-get install -y --no-install-recommends   dpkg-dev   g++   gcc   gnupg   libbluetooth-dev   libbz2-dev   libc6-dev   libdb-dev   libffi-dev   libgdbm-dev   liblzma-dev   libncursesw5-dev   libreadline-dev   libsqlite3-dev   libssl-dev   make   tk-dev   uuid-dev   wget   xz-utils   zlib1g-dev  ;   wget -O python.tar.xz "https://www.python.org/ftp/python/${PYTHON_VERSION%%[a-z]*}/Python-$PYTHON_VERSION.tar.xz";  echo "$PYTHON_SHA256 *python.tar.xz" | sha256sum -c -;  wget -O python.tar.xz.asc "https://www.python.org/ftp/python/${PYTHON_VERSION%%[a-z]*}/Python-$PYTHON_VERSION.tar.xz.asc";  GNUPGHOME="$(mktemp -d)"; export GNUPGHOME;  gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$GPG_KEY";  gpg --batch --verify python.tar.xz.asc python.tar.xz;  gpgconf --kill all;  rm -rf "$GNUPGHOME" python.tar.xz.asc;  mkdir -p /usr/src/python;  tar --extract --directory /usr/src/python --strip-components=1 --file python.tar.xz;  rm python.tar.xz;   cd /usr/src/python;  gnuArch="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)";  ./configure   --build="$gnuArch"   --enable-loadable-sqlite-extensions   --enable-optimizations   --enable-option-checking=fatal   --enable-shared   $(test "${gnuArch%%-*}" != 'riscv64' && echo '--with-lto')   --with-ensurepip  ;  nproc="$(nproc)";  EXTRA_CFLAGS="$(dpkg-buildflags --get CFLAGS)";  LDFLAGS="$(dpkg-buildflags --get LDFLAGS)";  LDFLAGS="${LDFLAGS:-} -Wl,--strip-all";  arch="$(dpkg --print-architecture)"; arch="${arch##*-}";  case "$arch" in   amd64|arm64)    EXTRA_CFLAGS="${EXTRA_CFLAGS:-} -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer";    ;;   i386)    ;;   *)    EXTRA_CFLAGS="${EXTRA_CFLAGS:-} -fno-omit-frame-pointer";    ;;  esac;  make -j "$nproc"   "EXTRA_CFLAGS=${EXTRA_CFLAGS:-}"   "LDFLAGS=${LDFLAGS:-}"  ;  rm python;  make -j "$nproc"   "EXTRA_CFLAGS=${EXTRA_CFLAGS:-}"   "LDFLAGS=${LDFLAGS:-} -Wl,-rpath='\$\$ORIGIN/../lib'"   python  ;  make install;   cd /;  rm -rf /usr/src/python;   find /usr/local -depth   \(    \( -type d -a \( -name test -o -name tests -o -name idle_test \) \)    -o \( -type f -a \( -name '*.pyc' -o -name '*.pyo' -o -name 'libpython*.a' \) \)   \) -exec rm -rf '{}' +  ;   ldconfig;   apt-mark auto '.*' > /dev/null;  apt-mark manual $savedAptMark;  find /usr/local -type f -executable -not \( -name '*tkinter*' \) -exec ldd '{}' ';'   | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }'   | sort -u   | xargs -rt dpkg-query --search   | awk 'sub(":$", "", $1) { print $1 }'   | sort -u   | xargs -r apt-mark manual  ;  apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false;  rm -rf /var/lib/apt/lists/*;   export PYTHONDONTWRITEBYTECODE=1;  python3 --version;  pip3 --version # buildkit
+  ENV PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c
+  ENV PYTHON_VERSION=3.12.16
+  ENV GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305
+  RUN /bin/sh -c set -eux;  apt-get update;  apt-get install -y --no-install-recommends   ca-certificates   netbase   tzdata  ;  rm -rf /var/lib/apt/lists/* # buildkit
+  ENV LANG=C.UTF-8
+  ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  # debian.sh --arch 'amd64' out/ 'bookworm' '@1797552000'
+
+--- D:\Jellyserve MATCHING FILES ---
+  D:\Jellyserve\.env
+  D:\Jellyserve\.env.arrmaps.20261226_235750.bak
+  D:\Jellyserve\.env.bak-pass9
+  D:\Jellyserve\.env.cred.20261223_195532.bak
+  D:\Jellyserve\.env.mm_persist.20261226_230256.bak
+  D:\Jellyserve\.env.oauth.20261223_194307.bak
+  D:\Jellyserve\.env.oauth.20261223_194714.bak
+  D:\Jellyserve\docker-compose.yml
+  D:\Jellyserve\extto-torznab-proxy\src\Dockerfile
+  D:\Jellyserve\extto-torznab-proxy\src\examples\docker-compose.yml
+  D:\Jellyserve\jellyserve-stack\.env.example
+  D:\Jellyserve\jellyserve-stack\AUDIT_2026-12-28_bazarr_media_medic.md
+  D:\Jellyserve\jellyserve-stack\backups\media-medic
+  D:\Jellyserve\jellyserve-stack\backups\media-medic\notifications.py.bak.20261228-131826
+  D:\Jellyserve\jellyserve-stack\backups\media-medic\notifications.py.bak.20261228-132142
+  D:\Jellyserve\jellyserve-stack\backups\media-medic\notifications.py.bak.20261228-132530
+  D:\Jellyserve\jellyserve-stack\backups\media-medic\notifications.py.bak.20261228-133001
+  D:\Jellyserve\jellyserve-stack\compose.build-local.yml
+  D:\Jellyserve\jellyserve-stack\compose.gpu-intel.yml
+  D:\Jellyserve\jellyserve-stack\compose.gpu-nvidia.yml
+  D:\Jellyserve\jellyserve-stack\docker-compose.yml
+  D:\Jellyserve\jellyserve-stack\docs\media-medic-ghcr-publish.yml
+  D:\Jellyserve\jellyserve-stack\patches\media-medic
+  D:\Jellyserve\jellyserve-stack\patches\media-medic\notifications.py
+  D:\Jellyserve\loc.al\backups\Dockerfile.20261213_151138.bak
+  D:\Jellyserve\loc.al\backups\Dockerfile.20261213_151402.bak
+  D:\Jellyserve\loc.al\src\.env.example
+  D:\Jellyserve\loc.al\src\docker\.env.example
+  D:\Jellyserve\loc.al\src\docker\docker-compose.build.yml
+  D:\Jellyserve\loc.al\src\docker\docker-compose.snippet.yml
+  D:\Jellyserve\loc.al\src\docker\Dockerfile
+  D:\Jellyserve\loc.al\src\docker-compose.yml
+  D:\Jellyserve\music-curator\src\.env.example
+  D:\Jellyserve\music-curator\src\backend\notifications.py
+  D:\Jellyserve\music-curator\src\dist\assets\aistudio\mm_pass_6_media_medic_unified_hub_ui_66ef627b.md
+  D:\Jellyserve\music-curator\src\docker-compose.example.yml
+  D:\Jellyserve\music-curator\src\docker-compose.snippet.yml
+  D:\Jellyserve\music-curator\src\Dockerfile
+  D:\Jellyserve\music-curator\src\docs\MEDIA_MEDIC_MODEL_INSTRUCTIONS.md
+  D:\Jellyserve\music-curator\src\public\assets\aistudio\mm_pass_6_media_medic_unified_hub_ui_66ef627b.md
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\__processing\1797404447_-6172__115000.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798340205_2300_4fd22180da8944578fde34e05ab440a0_49235388.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798340319_-3035_4c25e1ae186444608263871b9a98cadf_53446171.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798418576_-3827_c60b6e34adf14d1a91291b2f02c8d34b_2681320.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798419796_2370_cd07a383ffdd4a37b5eae59873b6d574_17226443.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798419810_-964_7a626bb366ae47cfadce7e3284eefd0e_44208539.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798465809_6339_a83216c1b2a8467db74426e609a12cfe_16145261.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798480310_5360_b0d2c8807c9d456e9bf44f49857ecf88_48611003.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798480369_709_483174f05f394d89918934974fd2fb49_30915028.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798480522_-3337_615e2f17e1c84032b30943390419dace_63903629.envelope
+  D:\Jellyserve\Prowlarr\Sentry\FDD003821460B16D4E0D4235129BD6BFAF29B751\1798480525_-8605_6891df94f9d6449ca03ba85ccde9f329_24636614.envelope
+  D:\Jellyserve\Radarr\config\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1783198574_-6191__26582029.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\__processing\1797349126_-3162_19b595db7a9f4e53a3233adbab3fa703_36736776.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797821588_-9125_006939f1a6174e569e5401bfa56fa187_7642096.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797843259_-4844_d4442fde2df44205bd4bb04f1fdbbe11_43518110.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797843261_7691_45a4a641bc1c47b5a1b96a5bee01edb1_48638279.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797864902_-1686_ffc482692a6046688395213ea1ed9d1a_18979501.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797864903_3144_cec3ba8f399f46db81e7c54b573d0693_1534899.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797886576_-1042_b40440823d144ab2b8df238e03313f4a_13747895.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797886577_9076_a2046e82e4d54d0487597a59bde96707_15445560.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797908254_-1337_345939ba74bd487e9b105a017bc0d514_45502602.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797908255_-5199_3979807acf364b87838e7ba9f7a6e7e1_66629651.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797929913_6654_73fce6cd3d7e4c86a602ac9004f90b11_35000710.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797929914_2544_d142e3353e2744ea93dbd3b40b82e8ab_6086443.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797951567_-8661_4829993a6da04d138def7130e7c872b2_27743880.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797951613_-6951_8475bc0ad959466aa0b3d4657ae97e5c_56521265.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797973279_8177_9aa6af9aafde44dd9015e39700ab7d86_15618454.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797973281_3713_542b0831c55c439ab31c7ad57a78956f_13226527.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797994908_-6611_0bcf393efa62482684d5608c767df2e9_47463485.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1797994934_9949_df8c81bf82b04f0589b638ff0cc1a97e_12682256.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798016573_-980_2be6d73ba5cb45baa222c1b4d55a04ac_56064593.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798016589_-5655_3c702721483c45caa2b2238e6db5a72a_7586115.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798038253_4622_0521ee67352249ec99365dcc6303d05e_46583957.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798059911_1834_fcaa1df3303e46a8b5f7eecd2d86ea84_27817184.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798059911_-7951_443123e3fa234c8ca68130882d4bcbcb_39563183.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798081558_8120_94f09f04e072477d9643733137f5df26_58153769.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798081699_-4652_5f71a2293aa140ff8dd1242817443af5_33141490.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798341921_-8111_4010b34f39ae4db98c84211fc0344230_15838523.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798406062_6254_4a3d51e47c974d44a699dd4462805c89_29633551.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798409068_-2400_5640a3d4061244198022ab1a368c2201_45913497.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798437511_-9505_b78761e847e44b5bad8b958992bac494_66767363.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798475530_5028_7de4245f358d4e45a933d51e4a1a7375_64538993.envelope
+  D:\Jellyserve\Radarr\Sentry\E052B02F117E6BB423BE301CDA607148F4B3F8F6\1798475530_9093_dff021dc1db94b479f83097c07bd0af8_29610059.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\__processing\1797442678_-6308_1319c4f1592346698b4dd656ccd91125_11435962.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\__processing\1797485914_-6123_37bf5d42b33d40ab9f788f06f33e46aa_41145482.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\__processing\1797529148_2782_767892a4eae64d2bae725abe6d96619d_49741207.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797572385_-2238_152088d205b042bc9f21a69a32281063_48274549.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797615618_590_9752a0da4d924c75a459273846091f94_1717665.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797658857_4514_710c7ab0eaf341f985ab07dce72254d7_47323562.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797702092_-3250_56a2e4bcd0864966b30d14d5415637c1_38311926.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797745328_-7324_0d40f450b75a492aad8101c3ce1ade6b_31796207.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797788562_-3015_9b1dc45107ff448195634efc2f376649_28672714.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797831799_-859_ad12f4c10346456bb44f09102462cedb_28719622.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797875034_-8020_236fc1a3f645493199c30dcc54ccca41_55384500.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797918271_3617_1730b13a548649f9a23b465221019e4d_49815582.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1797961506_-2042_99a284ca5cca45d98cd44108dfeae309_60650262.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798004743_4209_c0e3b753925844598fde0e11d80ba62a_56767594.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798047978_8194_54f1cbed1bdb4b679b34b27307f0e68e_59812993.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798341921_-7439_9f80da70baf94155a979002db5c397fa_46524989.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798345638_2616_f13fb996a1854da192f8226a5eee6683_52507954.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798346066_-9282_67760ea7db754220b3725745c7dfa511_6316137.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798347844_6877_1094be32a7784e478551daaa2efe147f_14001841.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798437511_-1465_41719effa277429b8169bdd8ee1da01a_66935130.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798475530_6137_8b91fb6054f442068ff3705159a22fc1_6590935.envelope
+  D:\Jellyserve\Sonarr\Sentry\07ADDC43B5669C4F6DB64F2EF2B23B3FEEDFE865\1798475530_6364_962d56db20c443908de7dfd715921cb0_48890572.envelope
+
+--- OTHER DRIVES (targeted) ---
+  C:\Jellyserve
+  C:\Temp\media-medic
+  C:\Users\Family\Downloads\MEDIA_MEDIC_MODEL_INSTRUCTIONS.md
+
+--- WSL2 ---
+  (none or WSL not running)
