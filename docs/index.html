@@ -3,243 +3,190 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jellyserve // Media Medic 3D Index</title>
+  <title>Jellyserve // Media Medic</title>
   <style>
-    :root {
-      --void: #000000; --bone: #ffffff; --ash: #9a9a9a; --mist: #bdbdbd;
-      --iris: #8052ff; --saffron: #ffb829; --verdant: #15846e;
+    :root { --void:#000; --bone:#fff; --ash:#9a9a9a; --mist:#bdbdbd; --iris:#8052ff; --saffron:#ffb829; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; background:var(--void); color:var(--bone); font-family:"PPNeueMontreal",Inter,Arial,sans-serif; overflow-x:hidden; }
+    a { color:inherit; text-decoration:none; }
+    .wrap { max-width:1240px; margin:0 auto; padding:24px 22px 84px; position:relative; z-index:2; }
+    .glass {
+      background:linear-gradient(145deg,rgba(255,255,255,0.07),rgba(128,82,255,0.04));
+      backdrop-filter:blur(18px) saturate(140%);
+      -webkit-backdrop-filter:blur(18px) saturate(140%);
+      border:1px solid rgba(255,255,255,0.14);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.22);
+      filter:url(#lg-refract);
     }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--void); color: var(--bone); font-family: "PPNeueMontreal", Inter, ui-sans-serif, system-ui, sans-serif; overflow-x: hidden; }
-    a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 1280px; margin: 0 auto; padding: 28px 24px 96px; position: relative; z-index: 2; }
-    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; letter-spacing: 0.025em; text-transform: uppercase; }
-    .nav-links { display: flex; gap: 22px; color: var(--ash); align-items: center; }
-    .nav-links a:hover, .pill { color: var(--bone); }
-    .pill { background: var(--iris); border-radius: 24px; padding: 12px 18px; font-weight: 600; border: 0; cursor: pointer; }
-    .hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center; padding: 72px 0 60px; }
-    .eyebrow { color: var(--saffron); font-size: 14px; font-weight: 600; letter-spacing: 0.35px; text-transform: uppercase; margin-bottom: 14px; }
-    h1 { margin: 0; font-weight: 400; font-size: clamp(44px, 7.2vw, 96px); line-height: 0.96; letter-spacing: -0.04em; }
-    .lead { color: var(--mist); font-weight: 200; font-size: 18px; line-height: 1.5; max-width: 48ch; margin: 24px 0 28px; }
-    .stage-box { position: relative; height: 420px; border-radius: 24px; overflow: hidden; background: radial-gradient(circle at 50% 45%, rgba(128,82,255,0.18), rgba(21,132,110,0.08) 45%, #000 78%); }
-    canvas#field { width: 100%; height: 100%; display: block; }
-    .arena-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 24px; }
-    .block { padding: 24px; border-radius: 24px; background: rgba(255,255,255,0.02); cursor: pointer; transition: transform .2s ease, background .2s ease; }
-    .block:hover { transform: translateY(-3px); background: rgba(128,82,255,0.09); }
-    .block.active { background: rgba(128,82,255,0.16); outline: 1px solid var(--iris); }
-    .idx { color: var(--ash); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
-    .title { font-size: 24px; font-weight: 400; letter-spacing: -0.02em; margin: 8px 0 6px; }
-    .meta { color: var(--mist); font-size: 14px; font-weight: 200; }
-    .rail { margin-top: 48px; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: start; }
-    .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 24px; }
-    .node { padding: 10px 14px; border-radius: 999px; background: rgba(255,255,255,0.05); color: var(--ash); font-size: 13px; transition: all .25s ease; }
-    .node.live { background: var(--iris); color: var(--bone); }
-    .node.done { color: var(--saffron); background: rgba(255,184,41,0.12); }
-    .console { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--mist); white-space: pre-wrap; padding: 20px; border-radius: 24px; background: rgba(255,255,255,0.02); min-height: 220px; }
-    @media (max-width: 900px) { .hero, .arena-grid, .rail { grid-template-columns: 1fr; } }
+    .nav { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 18px; border-radius:24px; font-size:13px; letter-spacing:0.06em; text-transform:uppercase; }
+    .nav-r { display:flex; gap:18px; align-items:center; color:var(--ash); }
+    .nav-r a:hover { color:var(--bone); }
+    .pill { background:var(--iris); color:var(--bone); border:0; border-radius:24px; padding:11px 18px; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; cursor:pointer; }
+    .hero { display:grid; grid-template-columns:1.05fr 0.95fr; gap:28px; align-items:center; padding:56px 0 36px; }
+    .tag { color:var(--saffron); font-size:12px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; }
+    h1 { margin:10px 0 16px; font-weight:400; font-size:clamp(42px,6.6vw,88px); line-height:0.95; letter-spacing:-0.04em; }
+    .lead { margin:0 0 24px; color:var(--mist); font-weight:200; font-size:17px; max-width:40ch; }
+    .stage { height:390px; border-radius:24px; overflow:hidden; position:relative; }
+    canvas#field { width:100%; height:100%; display:block; }
+    .grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-top:20px; }
+    .blk { border-radius:22px; padding:18px; cursor:pointer; transition:transform .2s ease,border-color .2s ease; }
+    .blk:hover { transform:translateY(-2px); border-color:rgba(128,82,255,0.65); }
+    .blk.on { border-color:var(--iris); background:rgba(128,82,255,0.14); }
+    .blk small { color:var(--ash); font-size:11px; letter-spacing:0.08em; }
+    .blk strong { display:block; margin:6px 0 4px; font-weight:400; font-size:18px; }
+    .blk span { color:var(--mist); font-size:12px; font-weight:200; }
+    .panel { margin-top:24px; border-radius:24px; padding:22px; display:grid; grid-template-columns:1.25fr 0.75fr; gap:20px; }
+    .steps { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
+    .st { padding:8px 12px; border-radius:999px; font-size:12px; color:var(--ash); background:rgba(255,255,255,0.04); }
+    .st.live { background:var(--iris); color:var(--bone); }
+    .st.ok { color:var(--saffron); background:rgba(255,184,41,0.12); }
+    pre { margin:0; padding:16px; border-radius:18px; background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.09); color:var(--mist); font-size:12.5px; line-height:1.55; overflow:auto; min-height:190px; }
+    @media (max-width:980px) { .hero,.panel { grid-template-columns:1fr; } .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="lg-refract" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
   <div class="wrap">
-    <nav class="nav">
-      <a href="https://github.com/GeneYuus/jellyserve-stack"><span style="color:var(--iris)">&#9652;</span> JELLYSERVE // INDEX</a>
-      <div class="nav-links">
+    <nav class="nav glass">
+      <a href="https://github.com/GeneYuus/jellyserve-stack"><span style="color:var(--iris)">&#9652;</span> JELLYSERVE</a>
+      <div class="nav-r">
         <a href="https://github.com/GeneYuus/media-medic">Media Medic</a>
-        <button class="pill" id="run-sim" type="button">Run Live Trace</button>
+        <a href="./SEERR_ARR_PIPELINE.md">Spec</a>
+        <button class="pill" id="run" type="button">Run Trace</button>
       </div>
     </nav>
 
     <section class="hero">
       <div>
-        <div class="eyebrow">Are.na Channel &bull; Gatekeeper Flow</div>
-        <h1>Media Medic in 3D space.</h1>
-        <p class="lead">Weightless typography on a pure void canvas, paired with an interactive channel index for Seerr webhooks, profile gates, and torrent-only parity.</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-          <button class="pill" id="toggle-mode" type="button">Mode: Auto (4,6)</button>
-          <a href="./SEERR_ARR_PIPELINE.md" style="padding:12px 6px;color:var(--saffron);font-size:14px;">Pipeline Spec &rarr;</a>
+        <div class="tag">Liquid Glass &bull; 3D File Index</div>
+        <h1>Trace, gate, swap.</h1>
+        <p class="lead">Seerr webhooks, profile 4,6 gates, addOnly parity, and damped 3D file routing.</p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <button class="pill" id="mode" type="button">Auto 4,6</button>
+          <span id="state" style="color:var(--ash);font-size:13px;">Formation: sphere</span>
         </div>
       </div>
-      <div class="stage-box" id="stage">
-        <canvas id="field"></canvas>
-      </div>
+      <div class="stage glass" id="stage"><canvas id="field"></canvas></div>
     </section>
 
-    <section class="arena-grid" id="blocks"></section>
+    <section class="grid" id="grid"></section>
 
-    <section class="rail">
+    <section class="panel glass">
       <div>
-        <div class="eyebrow">Animated Setup &amp; Event Flow</div>
-        <div class="flow" id="flow"></div>
-        <div class="console" id="log">Ready. Click "Run Live Trace" or select an Are.na channel block.</div>
+        <div class="tag">Live Media Medic Simulation</div>
+        <div class="steps" id="steps"></div>
+        <pre id="out">Select a block or click Run Trace to reorganize files.</pre>
       </div>
       <div>
-        <div class="eyebrow">Active Guardrails</div>
-        <div class="console" id="inspector">X-Media-Medic-Secret: required
-AUTO_MOVIE_PROFILES: 4,6
-AUTO_TV_PROFILES: 4,6
-Delay Profile 1: torrent=true, usenet=false
-Prowlarr Sync: addOnly
-SABnzbd: standby (gated)</div>
+        <div class="tag">Payload &amp; Guardrails</div>
+        <pre id="json">{
+  "secret_header": "X-Media-Medic-Secret",
+  "auto_profiles": [4, 6],
+  "delay_profile_1": {"torrent": true, "usenet": false},
+  "prowlarr_sync": "addOnly"
+}</pre>
       </div>
     </section>
   </div>
 
   <script>
-    const BLOCKS = [
-      { id: "01", name: "Seerr Webhook", repo: "https://github.com/seerr-team/seerr", meta: "X-Media-Medic-Secret -> :3090/api/webhooks/seerr", z: 0.4 },
-      { id: "02", name: "Media Medic", repo: "https://github.com/GeneYuus/media-medic", meta: "SQLite traces, Telegram cards, 24-check doctor", z: 0.9 },
-      { id: "03", name: "Radarr / Sonarr", repo: "https://github.com/Radarr/Radarr", meta: "Delay profile 1 torrent-only; auto search parity", z: 0.6 },
-      { id: "04", name: "Prowlarr", repo: "https://github.com/Prowlarr/Prowlarr", meta: "addOnly sync; healthy torrents ON, 1337x/NZBgeek OFF", z: 0.5 },
-      { id: "05", name: "RDT-Client", repo: "https://github.com/rogerfar/rdt-client", meta: "Active torrent grab (e.g. Vidocq 2001 trace:63)", z: 0.8 },
+    const ITEMS = [
+      { id:"01", name:"Seerr", repo:"https://github.com/seerr-team/seerr", note:"Webhook -> :3090", payload:{"event":"MEDIA_AUTO_APPROVED","profile":6,"tmdb":9597} },
+      { id:"02", name:"Media Medic", repo:"https://github.com/GeneYuus/media-medic", note:"SQLite + Telegram", payload:{"trace":"trace:63","title":"Vidocq (2001)","doctor":"24/24"} },
+      { id:"03", name:"Radarr/Sonarr", repo:"https://github.com/Radarr/Radarr", note:"DP 1 torrent-only", payload:{"delayProfile":1,"enableUsenet":false,"enableTorrent":true} },
+      { id:"04", name:"Prowlarr", repo:"https://github.com/Prowlarr/Prowlarr", note:"addOnly sync", payload:{"syncLevel":"addOnly","blocked":["1337x","NZBgeek"]} },
+      { id:"05", name:"RDT-Client", repo:"https://github.com/rogerfar/rdt-client", note:"Active grabs", payload:{"client":"RDT-Client-Movies","trace":"trace:64","state":"downloading"} }
     ];
-    const STAGES = ["Webhook 200", "Dedupe + Trace", "Profile Gate", "Arr Search", "RDT-Client", "Remux + Swap", "Telegram Done"];
-    let modeAuto = true, activeIdx = 1, timer = null;
+    const STAGES = ["Auth 200","Dedupe","Gate","Arr Search","RDT Grab","Remux","Done"];
+    let autoMode = true, active = 1, formation = "sphere", timer = null;
 
-    const blocksEl = document.getElementById("blocks");
-    const flowEl = document.getElementById("flow");
-    const logEl = document.getElementById("log");
-    const inspEl = document.getElementById("inspector");
+    const grid = document.getElementById("grid");
+    const stepsEl = document.getElementById("steps");
+    const outEl = document.getElementById("out");
+    const jsonEl = document.getElementById("json");
+    const stateEl = document.getElementById("state");
 
-    function renderBlocks() {
-      blocksEl.innerHTML = BLOCKS.map((b, i) => `
-        <article class="block ${i === activeIdx ? "active" : ""}" data-i="${i}">
-          <div class="idx">BLK // ${b.id} &middot; Z ${b.z.toFixed(1)}</div>
-          <div class="title">${b.name}</div>
-          <div class="meta">${b.meta}</div>
-        </article>
-      `).join("");
-      blocksEl.querySelectorAll(".block").forEach(el => el.onclick = () => {
-        activeIdx = Number(el.dataset.i);
-        const b = BLOCKS[activeIdx];
-        inspEl.textContent = `Selected: ${b.name}\nRepo: ${b.repo}\nSpec: ${b.meta}\nGate: ${modeAuto ? "AUTO (4,6)" : "MANUAL (1)"}`;
-        renderBlocks();
+    function renderGrid() {
+      grid.innerHTML = ITEMS.map((x,i) => `
+        <div class="blk glass ${i===active?"on":""}" data-i="${i}">
+          <small>BLK ${x.id}</small><strong>${x.name}</strong><span>${x.note}</span>
+        </div>`).join("");
+      grid.querySelectorAll(".blk").forEach(el => el.onclick = () => {
+        active = +el.dataset.i;
+        jsonEl.textContent = JSON.stringify(ITEMS[active].payload, null, 2);
+        renderGrid();
       });
     }
-
-    function renderFlow(step = -1) {
-      flowEl.innerHTML = STAGES.map((s, i) => {
-        const cls = i < step ? "done" : (i === step ? "live" : "");
-        return `<span class="node ${cls}">${i + 1}. ${s}</span>`;
-      }).join("");
+    function renderSteps(n=-1) {
+      stepsEl.innerHTML = STAGES.map((s,i)=>`<span class="st ${i<n?"ok":i===n?"live":""}">${s}</span>`).join("");
     }
-
-    document.getElementById("toggle-mode").onclick = (e) => {
-      modeAuto = !modeAuto;
-      e.target.textContent = modeAuto ? "Mode: Auto (4,6)" : "Mode: Manual (1)";
-      renderFlow(-1);
+    document.getElementById("mode").onclick = (e) => {
+      autoMode = !autoMode;
+      e.target.textContent = autoMode ? "Auto 4,6" : "Manual 1";
+      jsonEl.textContent = JSON.stringify({ mode: autoMode ? "auto" : "manual", profiles: autoMode ? [4,6] : [1] }, null, 2);
     };
-
-    document.getElementById("run-sim").onclick = () => {
+    document.getElementById("run").onclick = () => {
       clearInterval(timer);
+      formation = autoMode ? "staging" : "sphere";
+      stateEl.textContent = "Formation: " + formation;
+      const log = autoMode
+        ? ["200 /api/webhooks/seerr","trace:63 Vidocq (2001)","gate 6 -> allow","MoviesSearch -> DP1","RDT-Client-Movies active","ffprobe + atomic swap","Telegram 100%"]
+        : ["200 /api/webhooks/seerr","profile 1 -> manual hold","auto-search skipped"];
+      outEl.textContent = "";
+      renderSteps(0);
       let i = 0;
-      const lines = modeAuto
-        ? [
-            "[200] POST /api/webhooks/seerr (MEDIA_AUTO_APPROVED, profile=6)",
-            "[trace:63] Vidocq (2001) tmdb:9597 -> Telegram card created",
-            "[gate] profile 6 in AUTO_{MOVIE,TV}_PROFILES -> search allowed",
-            "[radarr] MoviesSearch -> delayProfile=1 (usenet=false)",
-            "[rdt-client] RDT-Client-Movies downloading",
-            "[medic] ffprobe + atomic swap staged",
-            "[telegram] final card updated (100%)"
-          ]
-        : [
-            "[200] POST /api/webhooks/seerr (MEDIA_APPROVED, profile=1)",
-            "[gate] manual profile 1 excluded from auto-search",
-            "[sabnzbd] standby untouched (enableUsenet=false)",
-            "[done] awaiting manual operator grab"
-          ];
-      logEl.textContent = "";
-      renderFlow(0);
       timer = setInterval(() => {
-        if (i >= lines.length) { clearInterval(timer); return; }
-        logEl.textContent += (i ? "\n" : "") + lines[i];
-        renderFlow(i + 1);
+        if (i >= log.length) { formation = autoMode ? "vault" : "sphere"; stateEl.textContent = "Formation: " + formation; clearInterval(timer); return; }
+        outEl.textContent += (i?"\n":"") + log[i];
+        renderSteps(i+1);
         i++;
-      }, 420);
+      }, 360);
     };
 
-    // 3D file-triangle constellation with damped pointer response & trace reorganization
-    const canvas = document.getElementById("field");
-    const ctx = canvas.getContext("2d");
-    const palette = ["#8052ff", "#ffb829", "#15846e", "#ffffff", "#c084fc"];
-    const N = 140;
-    const pts = Array.from({ length: N }, (_, k) => {
-      const phi = Math.acos(1 - (2 * (k + 0.5)) / N);
-      const theta = Math.PI * (1 + Math.sqrt(5)) * k;
-      const rSphere = 115;
-      const sx0 = rSphere * Math.sin(phi) * Math.cos(theta);
-      const sy0 = rSphere * Math.cos(phi);
-      const sz0 = rSphere * Math.sin(phi) * Math.sin(theta);
-      const lane = k % 3;
-      const tx = (lane - 1) * 76 + (((k * 17) % 29) - 14);
-      const ty = (((k * 31) % 150) - 75);
-      const tz = (((k * 13) % 90) - 45);
-      const angle = (k / N) * Math.PI * 2;
-      const vx = Math.cos(angle) * 124;
-      const vy = Math.sin(angle) * 62;
-      const vz = Math.sin(angle * 2) * 54;
-      return {
-        x: sx0, y: sy0, z: sz0,
-        cloud: [sx0, sy0, sz0],
-        staging: [tx, ty, tz],
-        vault: [vx, vy, vz],
-        r: 3.2 + (k % 3),
-        c: palette[k % palette.length]
-      };
+    // Damped 3D file-triangles
+    const canvas = document.getElementById("field"), ctx = canvas.getContext("2d");
+    const cols = ["#8052ff","#ffb829","#15846e","#ffffff","#c084fc"], N = 150;
+    const files = Array.from({length:N},(_,k)=>{
+      const phi = Math.acos(1-(2*(k+0.5))/N), th = Math.PI*(1+Math.sqrt(5))*k;
+      const sphere = [112*Math.sin(phi)*Math.cos(th), 112*Math.cos(phi), 112*Math.sin(phi)*Math.sin(th)];
+      const staging = [((k%3)-1)*78 + ((k*13)%24-12), ((k*29)%150-75), ((k*17)%80-40)];
+      const a = (k/N)*Math.PI*2;
+      const vault = [Math.cos(a)*122, Math.sin(a)*64, Math.sin(a*2)*48];
+      return { x:sphere[0], y:sphere[1], z:sphere[2], sphere, staging, vault, r:3+(k%3), c:cols[k%cols.length] };
     });
-    let fileFormation = "cloud";
-    let yaw = 0, targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
+    let yaw=0, tx=0, ty=0, rx=0, ry=0;
     const stage = document.getElementById("stage");
-    stage.onmousemove = (e) => {
-      const rect = stage.getBoundingClientRect();
-      targetTiltY = ((e.clientX - rect.left) / rect.width - 0.5) * 1.35;
-      targetTiltX = ((e.clientY - rect.top) / rect.height - 0.5) * 0.95;
-    };
-    stage.onmouseleave = () => { targetTiltX = 0; targetTiltY = 0; };
+    stage.onmousemove = e => { const r=stage.getBoundingClientRect(); ty=((e.clientX-r.left)/r.width-.5)*1.2; tx=((e.clientY-r.top)/r.height-.5)*.9; };
+    stage.onmouseleave = () => { tx=0; ty=0; };
 
-    window.setFileFormation = (name) => { fileFormation = name; };
-
-    const origRun = document.getElementById("run-sim").onclick;
-    document.getElementById("run-sim").onclick = () => {
-      window.setFileFormation(modeAuto ? "staging" : "cloud");
-      setTimeout(() => { if (modeAuto) window.setFileFormation("vault"); }, 1400);
-      origRun();
-    };
-
-    function draw() {
-      const dpr = window.devicePixelRatio || 1;
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      tiltX += (targetTiltX - tiltX) * 0.08;
-      tiltY += (targetTiltY - tiltY) * 0.08;
-      yaw += fileFormation === "vault" ? 0.016 : 0.007;
-      const cy = Math.cos(yaw + tiltY), sy = Math.sin(yaw + tiltY);
-      const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
-      for (const p of pts) {
-        const goal = p[fileFormation] || p.cloud;
-        p.x += (goal[0] - p.x) * 0.065;
-        p.y += (goal[1] - p.y) * 0.065;
-        p.z += (goal[2] - p.z) * 0.065;
-        const x1 = p.x * cy - p.z * sy, z1 = p.z * cy + p.x * sy;
-        const y2 = p.y * cx - z1 * sx, z2 = z1 * cx + p.y * sx;
-        const scale = 360 / (360 + z2 + 180);
-        const px = w / 2 + x1 * scale, py = h / 2 + y2 * scale;
-        ctx.strokeStyle = p.c;
-        ctx.globalAlpha = Math.max(0.2, Math.min(0.95, scale * 0.88));
-        ctx.lineWidth = fileFormation === "vault" ? 1.5 : 1.2;
-        ctx.beginPath();
-        ctx.moveTo(px, py - p.r * scale);
-        ctx.lineTo(px + p.r * scale, py + p.r * scale);
-        ctx.lineTo(px - p.r * scale, py + p.r * scale);
-        ctx.closePath();
-        ctx.stroke();
+    (function loop(){
+      const dpr = devicePixelRatio||1, w=canvas.clientWidth, h=canvas.clientHeight;
+      if (canvas.width!==w*dpr||canvas.height!==h*dpr){ canvas.width=w*dpr; canvas.height=h*dpr; }
+      ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+      rx += (tx-rx)*0.07; ry += (ty-ry)*0.07; yaw += formation==="vault"?0.015:0.0065;
+      const cy=Math.cos(yaw+ry), sy=Math.sin(yaw+ry), cx=Math.cos(rx), sx=Math.sin(rx);
+      for (const f of files){
+        const g=f[formation]; f.x+=(g[0]-f.x)*0.06; f.y+=(g[1]-f.y)*0.06; f.z+=(g[2]-f.z)*0.06;
+        const x1=f.x*cy-f.z*sy, z1=f.z*cy+f.x*sy, y2=f.y*cx-z1*sx, z2=z1*cx+f.y*sx;
+        const s=360/(360+z2+180), px=w/2+x1*s, py=h/2+y2*s;
+        ctx.strokeStyle=f.c; ctx.globalAlpha=Math.max(0.2,Math.min(0.95,s*0.9)); ctx.lineWidth=formation==="vault"?1.5:1.15;
+        ctx.beginPath(); ctx.moveTo(px,py-f.r*s); ctx.lineTo(px+f.r*s,py+f.r*s); ctx.lineTo(px-f.r*s,py+f.r*s); ctx.closePath(); ctx.stroke();
       }
-      requestAnimationFrame(draw);
-    }
+      requestAnimationFrame(loop);
+    })();
 
-    renderBlocks(); renderFlow(-1); draw();
+    // Optional CDN progressive enhancement (safe fallback if blocked)
+    import("https://cdn.jsdelivr.net/npm/@ybouane/liquidglass/dist/index.js")
+      .then(({ LiquidGlass }) => LiquidGlass.init({ root: document.querySelector(".wrap"), glassElements: document.querySelectorAll(".glass"), defaults: { cornerRadius: 24, refraction: 0.5 } }))
+      .catch(() => {});
+
+    renderGrid(); renderSteps(-1);
   </script>
 </body>
 </html>
