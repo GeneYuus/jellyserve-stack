@@ -1,0 +1,14 @@
+# Jellyserve Seerr-MediaMedic-Arr Setup Guide
+
+## Target Behavior
+- Keep Seerr manual profile `1` manual-only; gate auto search to profiles `4,6` via `MEDIA_MEDIC_SEERR_AUTO_MOVIE_PROFILES` and `MEDIA_MEDIC_SEERR_AUTO_TV_PROFILES`.
+- Require `X-Media-Medic-Secret` on Seerr, Radarr, and Sonarr webhooks.
+- Enforce torrent-only guardrails (`enableTorrent=true`, `enableUsenet=false`) on delay profile `1`.
+- Keep Prowlarr app sync at `addOnly` so per-indexer `enableAutomaticSearch` flags do not drift.
+
+## Setup Steps
+1. Set `MM_WEBHOOK_SECRET` and `MEDIA_MEDIC_SEERR_AUTO_{MOVIE,TV}_PROFILES=4,6` in `.env` and restart `media-medic`.
+2. Configure Seerr webhook `authHeader` to `X-Media-Medic-Secret: <secret>` and test `/api/webhooks/seerr`.
+3. Set delay profile `1` to `enableUsenet=false` in Radarr and Sonarr.
+4. Enable `enableAutomaticSearch` on healthy torrent indexers; keep `1337x` and `NZBgeek` off.
+5. Run `python3 scripts/verify_arr_parity.py` to confirm parity.
