@@ -45,7 +45,6 @@
       <a href="https://github.com/GeneYuus/jellyserve-stack"><span style="color:var(--iris)">&#9652;</span> JELLYSERVE // INDEX</a>
       <div class="nav-links">
         <a href="https://github.com/GeneYuus/media-medic">Media Medic</a>
-        <a href="https://github.com/sabnzbd/sabnzbd">SABnzbd</a>
         <button class="pill" id="run-sim" type="button">Run Live Trace</button>
       </div>
     </nav>
@@ -92,7 +91,6 @@ SABnzbd: standby (gated)</div>
       { id: "03", name: "Radarr / Sonarr", repo: "https://github.com/Radarr/Radarr", meta: "Delay profile 1 torrent-only; auto search parity", z: 0.6 },
       { id: "04", name: "Prowlarr", repo: "https://github.com/Prowlarr/Prowlarr", meta: "addOnly sync; healthy torrents ON, 1337x/NZBgeek OFF", z: 0.5 },
       { id: "05", name: "RDT-Client", repo: "https://github.com/rogerfar/rdt-client", meta: "Active torrent grab (e.g. Vidocq 2001 trace:63)", z: 0.8 },
-      { id: "06", name: "SABnzbd", repo: "https://github.com/sabnzbd/sabnzbd", meta: "Standby Usenet client; blocked by enableUsenet=false", z: 0.3 }
     ];
     const STAGES = ["Webhook 200", "Dedupe + Trace", "Profile Gate", "Arr Search", "RDT-Client", "Remux + Swap", "Telegram Done"];
     let modeAuto = true, activeIdx = 1, timer = null;
@@ -160,23 +158,52 @@ SABnzbd: standby (gated)</div>
       }, 420);
     };
 
-    // 3D triangular particle constellation
+    // 3D file-triangle constellation with damped pointer response & trace reorganization
     const canvas = document.getElementById("field");
     const ctx = canvas.getContext("2d");
     const palette = ["#8052ff", "#ffb829", "#15846e", "#ffffff", "#c084fc"];
-    const pts = Array.from({ length: 140 }, (_, k) => ({
-      x: (Math.random() - 0.5) * 260,
-      y: (Math.random() - 0.5) * 220,
-      z: (Math.random() - 0.5) * 240,
-      r: 3 + (k % 4),
-      c: palette[k % palette.length]
-    }));
-    let yaw = 0, tiltX = 0, tiltY = 0;
+    const N = 140;
+    const pts = Array.from({ length: N }, (_, k) => {
+      const phi = Math.acos(1 - (2 * (k + 0.5)) / N);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * k;
+      const rSphere = 115;
+      const sx0 = rSphere * Math.sin(phi) * Math.cos(theta);
+      const sy0 = rSphere * Math.cos(phi);
+      const sz0 = rSphere * Math.sin(phi) * Math.sin(theta);
+      const lane = k % 3;
+      const tx = (lane - 1) * 76 + (((k * 17) % 29) - 14);
+      const ty = (((k * 31) % 150) - 75);
+      const tz = (((k * 13) % 90) - 45);
+      const angle = (k / N) * Math.PI * 2;
+      const vx = Math.cos(angle) * 124;
+      const vy = Math.sin(angle) * 62;
+      const vz = Math.sin(angle * 2) * 54;
+      return {
+        x: sx0, y: sy0, z: sz0,
+        cloud: [sx0, sy0, sz0],
+        staging: [tx, ty, tz],
+        vault: [vx, vy, vz],
+        r: 3.2 + (k % 3),
+        c: palette[k % palette.length]
+      };
+    });
+    let fileFormation = "cloud";
+    let yaw = 0, targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
     const stage = document.getElementById("stage");
     stage.onmousemove = (e) => {
       const rect = stage.getBoundingClientRect();
-      tiltY = ((e.clientX - rect.left) / rect.width - 0.5) * 1.1;
-      tiltX = ((e.clientY - rect.top) / rect.height - 0.5) * 0.8;
+      targetTiltY = ((e.clientX - rect.left) / rect.width - 0.5) * 1.35;
+      targetTiltX = ((e.clientY - rect.top) / rect.height - 0.5) * 0.95;
+    };
+    stage.onmouseleave = () => { targetTiltX = 0; targetTiltY = 0; };
+
+    window.setFileFormation = (name) => { fileFormation = name; };
+
+    const origRun = document.getElementById("run-sim").onclick;
+    document.getElementById("run-sim").onclick = () => {
+      window.setFileFormation(modeAuto ? "staging" : "cloud");
+      setTimeout(() => { if (modeAuto) window.setFileFormation("vault"); }, 1400);
+      origRun();
     };
 
     function draw() {
@@ -185,17 +212,23 @@ SABnzbd: standby (gated)</div>
       if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      yaw += 0.008;
+      tiltX += (targetTiltX - tiltX) * 0.08;
+      tiltY += (targetTiltY - tiltY) * 0.08;
+      yaw += fileFormation === "vault" ? 0.016 : 0.007;
       const cy = Math.cos(yaw + tiltY), sy = Math.sin(yaw + tiltY);
       const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
       for (const p of pts) {
+        const goal = p[fileFormation] || p.cloud;
+        p.x += (goal[0] - p.x) * 0.065;
+        p.y += (goal[1] - p.y) * 0.065;
+        p.z += (goal[2] - p.z) * 0.065;
         const x1 = p.x * cy - p.z * sy, z1 = p.z * cy + p.x * sy;
         const y2 = p.y * cx - z1 * sx, z2 = z1 * cx + p.y * sx;
-        const scale = 340 / (340 + z2 + 180);
+        const scale = 360 / (360 + z2 + 180);
         const px = w / 2 + x1 * scale, py = h / 2 + y2 * scale;
         ctx.strokeStyle = p.c;
-        ctx.globalAlpha = Math.max(0.18, Math.min(0.95, scale * 0.85));
-        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = Math.max(0.2, Math.min(0.95, scale * 0.88));
+        ctx.lineWidth = fileFormation === "vault" ? 1.5 : 1.2;
         ctx.beginPath();
         ctx.moveTo(px, py - p.r * scale);
         ctx.lineTo(px + p.r * scale, py + p.r * scale);
