@@ -12,11 +12,11 @@ Designed for **one-command replication** across Linux, macOS, Windows (Docker De
 | :--- | :--- | :--- | :--- |
 | **1** | **Seerr** (`:5055`) | Approved request fires `POST /api/webhooks/seerr` (`1/6 requested`) | Profile-gated auto-search only for `MEDIA_MEDIC_SEERR_AUTO_{MOVIE,TV}_PROFILES`; manual profiles wait for interactive selection |
 | **2** | **Prowlarr** (`:9696`) + **FlareSolverr** (`:8191`) | Indexer queries; Media Medic Watchdog sweeps every 6h (`15s` timeout) | Auto-suspends hanging torrent trackers while protecting Usenet (`NZBgeek`) |
-| **3** | **Radarr** (`:7878`) / **Sonarr** (`:8989`) ? Grab | Dispatches release to downloader (`1/6 grabbed`) | Correlates `downloadId` + `tmdbId`/`tvdbId` onto the existing Seerr trace |
+| **3** | **Radarr** (`:7878`) / **Sonarr** (`:8989`) - Grab | Dispatches release to downloader (`1/6 grabbed`) | Correlates `downloadId` + `tmdbId`/`tvdbId` onto the existing Seerr trace |
 | **4** | **SABnzbd** (`:8080`) / **RDT-Client** (`:6500`) | Downloads on SSD `/staging/{sabnzbd,rdtclient}` (`2/6 downloading -> downloaded`) | Download Bridge polls live `%`; read-only `/hooks:ro` triggers `POST /api/hooks/download-complete` -> `RefreshMonitoredDownloads` |
-| **5** | **Radarr / Sonarr** ? Import | Moves `/staging/*` -> `/data/{Movies,TV}` and fires webhook (`3/6 imported`) | `Media Medic` webhook: `onDownload=True, onUpgrade=True, onRename=False`; native Jellyfin Connect: `onDownload=False, onUpgrade=False, onRename=True` |
-| **6** | **Media Medic** (`:3090`) ? Probe & Remux | Translates `ARR_PATH_MAPS`, probes via `ffprobe`, checks `mtime_ns` loop guard (`4/6 remuxing`) | Enforces `C_MIN_FREE_GB` / `D_MIN_FREE_GB` disk circuit breaker; `DIRECT_PLAY_READY` skips Step 7 |
-| **7** | **Media Medic** ? Atomic Swap | Pre-swap integrity + duration gate -> off-drive backup -> `.mm.part` SHA-256 replace (`5/6 swapping`) | Streams live Backup/Write `%` + MB/s; wipes `/remux-work/<job_id>` to 0 bytes; active swaps immune to stale-trace watchdog |
+| **5** | **Radarr / Sonarr** - Import | Moves `/staging/*` -> `/data/{Movies,TV}` and fires webhook (`3/6 imported`) | `Media Medic` webhook: `onDownload=True, onUpgrade=True, onRename=False`; native Jellyfin Connect: `onDownload=False, onUpgrade=False, onRename=True` |
+| **6** | **Media Medic** (`:3090`) - Probe & Remux | Translates `ARR_PATH_MAPS`, probes via `ffprobe`, checks `mtime_ns` loop guard (`4/6 remuxing`) | Enforces `C_MIN_FREE_GB` / `D_MIN_FREE_GB` disk circuit breaker; `DIRECT_PLAY_READY` skips Step 7 |
+| **7** | **Media Medic** - Atomic Swap | Pre-swap integrity + duration gate -> off-drive backup -> `.mm.part` SHA-256 replace (`5/6 swapping`) | Streams live Backup/Write `%` + MB/s; wipes `/remux-work/<job_id>` to 0 bytes; active swaps immune to stale-trace watchdog |
 | **8** | **Jellyfin** (`:8096`) | Media Medic triggers explicit library refresh (`6/6 ready`) | Uses `Authorization: MediaBrowser Token="..."` + safe missing-file pruning (`HTTP 204`) |
 | **9** | **Bazarr** (`:6767`) | Syncs via Sonarr/Radarr SignalR; queried on terminal remux completion | Uses env `BAZARR_URL` + `BAZARR_API_KEY`; standalone Bazarr Telegram notifier stays disabled |
 | **10** | **Telegram / ntfy / Discord** & **Tracearr** | Single live-editing card per `trace_id` (`1/6`-`6/6`, auto-close `#active`) | Passive analytics via Tracearr; Music Curator & `/control4` backups remain isolated |
@@ -37,7 +37,7 @@ Designed for **one-command replication** across Linux, macOS, Windows (Docker De
 
 | Profile | Services |
 | :--- | :--- |
-| *(default)* | `jellyfin`, `seerr`, `sonarr`, `radarr`, `prowlarr`, `flaresolverr`, `bazarr`, `sabnzbd`, `rdtclient`, `media-medic` |
+| *(default)* | `jellyfin`, `seerr`, `sonarr`, `radarr`, `prowlarr`, `flaresolverr`, `bazarr`, `sabnzbd`, `rdtclient`, `[media-medic](https://github.com/GeneYuus/media-medic)` |
 | `extras` | Optional companion apps (`tracearr`, `miniflux`, `mealie`, `dockge`, etc. when enabled) |
 
 All services use `restart: unless-stopped` and internal Docker DNS (never `host.docker.internal`).
@@ -47,8 +47,8 @@ All services use `restart: unless-stopped` and internal Docker DNS (never `host.
 ## Quick Start
 
 ```bash
-git clone [https://github.com/GeneYuus/jellyserve-stack.git](https://github.com/GeneYuus/jellyserve-stack.git)
-cd jellyserve-stack
+git clone [https://github.com/GeneYuus/[jellyserve-stack](https://github.com/GeneYuus/jellyserve-stack).git](https://github.com/GeneYuus/[jellyserve-stack](https://github.com/GeneYuus/jellyserve-stack).git)
+cd [jellyserve-stack](https://github.com/GeneYuus/jellyserve-stack)
 ./scripts/setup.sh      # Linux / macOS
 # or on Windows PowerShell:
 .\scripts\setup.ps1
