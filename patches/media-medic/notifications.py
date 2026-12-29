@@ -646,7 +646,7 @@ def fetch_bazarr_subtitle_line(
         episode = episode or pe
 
     base_url = _baz_os.getenv("BAZARR_URL", "http://bazarr:6767").rstrip("/")
-    api_key = _baz_os.getenv("BAZARR_API_KEY", "c06077cfbc8d54765ad7fe2a533ee94c").strip()
+    api_key = _baz_os.getenv("BAZARR_API_KEY", "").strip()
     headers = {"X-Api-Key": api_key} if api_key else {}
 
     def _rows(path: str):

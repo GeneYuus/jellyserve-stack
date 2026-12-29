@@ -20,3 +20,5 @@ staging/
 Thumbs.db
 .vscode/
 .idea/
+
+backups/
