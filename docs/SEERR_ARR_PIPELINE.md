@@ -13,7 +13,7 @@ Seerr (MEDIA_APPROVED / MEDIA_AUTO_APPROVED)
 ```
 
 ## Verified Config (2026-12-29)
-- Auth: MM_WEBHOOK_SECRET in D:\Jellyserve\.env; Seerr sends X-Media-Medic-Secret to [http://host.docker.internal:3090/api/webhooks/seerr](http://host.docker.internal:3090/api/webhooks/seerr).
+- Auth: MM_WEBHOOK_SECRET in <STACK_ROOT>/.env; Seerr sends X-Media-Medic-Secret to http://host.docker.internal:3090/api/webhooks/seerr.
 - Auto profiles: MEDIA_MEDIC_SEERR_AUTO_MOVIE_PROFILES=4,6 and MEDIA_MEDIC_SEERR_AUTO_TV_PROFILES=4,6.
 - Delay profile 1: enableTorrent=true, enableUsenet=false (Radarr & Sonarr).
 - Prowlarr sync: syncLevel=addOnly on Radarr (1) and Sonarr (2).
