@@ -1,132 +1,96 @@
-# Jellyserve — Gatekeeper-Hardened Self-Hosted Media Pipeline
+# Jellyserve ? Gatekeeper-Hardened Self-Hosted Media Pipeline
 
-A turnkey, cross-platform Docker Compose media stack built around **Media Medic** as an automated **Quality Gatekeeper**, lossless-video remux orchestrator, music library auditor, and unified control plane for **Jellyfin, Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr, SABnzbd, and RDT-Client**.
+A turnkey, cross-platform Docker Compose media stack built around **Media Medic** as an automated **Quality Gatekeeper**, SSD-staged lossless remux orchestrator, music library auditor, and unified control plane for **Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, FlareSolverr, SABnzbd, and RDT-Client**.
 
-Designed for **one-command replication** across Linux, macOS, Windows (Docker Desktop / WSL2), Unraid, and NAS hosts with zero hardcoded paths, zero `host.docker.internal` loopback hacks, and automated post-boot service wiring.
+Designed for **one-command replication** across Linux, macOS, Windows (Docker Desktop / WSL2), Unraid, and NAS hosts with zero hardcoded paths, zero `host.docker.internal` hacks, and automated post-boot service wiring.
 
 ---
 
-## Architecture & Automated Flow
+## Canonical 10-Step Order of Detection
 
-```text
-  [Seerr :5055] ──(Requests)──► [Sonarr :8989 / Radarr :7878] ◄── [Prowlarr :9696 + FlareSolverr]
-                                         │        ▲                          ▲
-                             (Manual or  │        │ (Instant Import          │ (Native 6h
-                              Auto Grab) ▼        │  Refresh Hook)           │  Watchdog)
-                               [SABnzbd :8080 / RDT-Client :6500]            │
-                                         │                                   │
-                           /data/Downloads (Isolated from Jellyfin)          │
-                                         │ (Atomic Hardlink / Move)          │
-                                         ▼                                   │
-                            /data/Movies & /data/TV                          │
-                                         │                                   │
-                         On Import / Upgrade Webhook                         │
-                                         ▼                                   │
-                         ┌───────────────────────────────┐───────────────────┘
-                         │     Media Medic (:3090)       │
-                         │ • Origin Language Guard ≥0.95 │
-                         │ • Fast SSD Staging (/staging) │
-                         │ • Roku/TV Safe Track 0 Remux  │
-                         │ • Post-Swap Loop Suppression  │
-                         │ • Live SSE + Telegram/ntfy    │
-                         └──────────────┬────────────────┘
-                                        │ Explicit API Refresh (MediaBrowser Token)
-                                        ▼
-                                 [Jellyfin :8096]
-                      (Reads ONLY /data/Movies, /data/TV, /data/Music)
-```
+| Step | Service | Detection & Action | Key Invariant |
+| :--- | :--- | :--- | :--- |
+| **1** | **Seerr** (`:5055`) | Approved request fires `POST /api/webhooks/seerr` (`1/6 requested`) | Profile-gated auto-search only for `MEDIA_MEDIC_SEERR_AUTO_{MOVIE,TV}_PROFILES`; manual profiles wait for interactive selection |
+| **2** | **Prowlarr** (`:9696`) + **FlareSolverr** (`:8191`) | Indexer queries; Media Medic Watchdog sweeps every 6h (`15s` timeout) | Auto-suspends hanging torrent trackers while protecting Usenet (`NZBgeek`) |
+| **3** | **Radarr** (`:7878`) / **Sonarr** (`:8989`) ? Grab | Dispatches release to downloader (`1/6 grabbed`) | Correlates `downloadId` + `tmdbId`/`tvdbId` onto the existing Seerr trace |
+| **4** | **SABnzbd** (`:8080`) / **RDT-Client** (`:6500`) | Downloads on SSD `/staging/{sabnzbd,rdtclient}` (`2/6 downloading -> downloaded`) | Download Bridge polls live `%`; read-only `/hooks:ro` triggers `POST /api/hooks/download-complete` -> `RefreshMonitoredDownloads` |
+| **5** | **Radarr / Sonarr** ? Import | Moves `/staging/*` -> `/data/{Movies,TV}` and fires webhook (`3/6 imported`) | `Media Medic` webhook: `onDownload=True, onUpgrade=True, onRename=False`; native Jellyfin Connect: `onDownload=False, onUpgrade=False, onRename=True` |
+| **6** | **Media Medic** (`:3090`) ? Probe & Remux | Translates `ARR_PATH_MAPS`, probes via `ffprobe`, checks `mtime_ns` loop guard (`4/6 remuxing`) | Enforces `C_MIN_FREE_GB` / `D_MIN_FREE_GB` disk circuit breaker; `DIRECT_PLAY_READY` skips Step 7 |
+| **7** | **Media Medic** ? Atomic Swap | Pre-swap integrity + duration gate -> off-drive backup -> `.mm.part` SHA-256 replace (`5/6 swapping`) | Streams live Backup/Write `%` + MB/s; wipes `/remux-work/<job_id>` to 0 bytes; active swaps immune to stale-trace watchdog |
+| **8** | **Jellyfin** (`:8096`) | Media Medic triggers explicit library refresh (`6/6 ready`) | Uses `Authorization: MediaBrowser Token="..."` + safe missing-file pruning (`HTTP 204`) |
+| **9** | **Bazarr** (`:6767`) | Syncs via Sonarr/Radarr SignalR; queried on terminal remux completion | Uses env `BAZARR_URL` + `BAZARR_API_KEY`; standalone Bazarr Telegram notifier stays disabled |
+| **10** | **Telegram / ntfy / Discord** & **Tracearr** | Single live-editing card per `trace_id` (`1/6`-`6/6`, auto-close `#active`) | Passive analytics via Tracearr; Music Curator & `/control4` backups remain isolated |
 
-### Core Guarantees
-- **Strict Gatekeeper Isolation:** Jellyfin only mounts `/data/Movies`, `/data/TV`, and `/data/Music` (read-only) — never `/data/Downloads`. Sonarr and Radarr keep Jellyfin `onDownload=false` and `onUpgrade=false` so Media Medic is the sole gatekeeper triggering library refreshes.
-- **Unified `/data` Root (TRaSH-Aligned):** Downloaders and `*Arr` containers share a single `${MEDIA_ROOT}:/data` mount for instant atomic moves.
-- **Fast SSD Staging & Atomic Swap:** FFmpeg remuxes incompatible audio tracks (DTS/TrueHD-only releases) in `${STAGING_ROOT}:/staging` without re-encoding video, optionally keeps lossless tracks last, and swaps atomically while suppressing post-swap webhook loops.
-- **Internal Docker DNS Everywhere:** All containers talk over `jellyserve_net` (`http://jellyfin:8096`, `http://radarr:7878`, `http://sonarr:8989`, `http://media-medic:3090`, etc.).
-- **Native Prowlarr Watchdog:** Automatically tests active torrent indexers every 6 hours with a 15-second timeout, suspends hanging/Cloudflare-blocked trackers, syncs changes to `*Arr`, and keeps Usenet/pinned indexers protected.
+---
+
+## Media Medic Capabilities (Passes 12?18)
+
+- **Are.na / `loc.al`-Parity UI:** CSS-first Tailwind v4 (`@aredotna/tokens`) across 4 palettes (`light`, `dark`, `dawn`, `dusk` + `system`/`twilight`), `--font-areal`, `tabular-nums`, 1px monochrome hairlines, and 360px single-column responsiveness for **nzb360** Custom Web Tabs.
+- **24-Check Pipeline Doctor (`GET /api/doctor`):** Audits Sonarr, Radarr, Jellyfin, Bazarr, Prowlarr, mount writability, `/staging` topology drift, downloader heartbeats, and Arr webhook parity?with one-click repair (`POST /api/doctor/sync-arr-webhooks`).
+- **SSD Staging & Disk-Guard (`/api/staging/status`):** Keeps downloads and FFmpeg remuxes off spinning media drives (`/staging`, `/remux-work`, `/remux-out`), pauses before exhausting disk space, and sweeps abandoned temp dirs without touching downloader queues.
+- **Synthetic Dry-Run Simulator (`POST /api/pipeline/simulate`):** Walks full Movie/TV traces through every stage, SSE stream, and Telegram card preview with zero writes to `/media/*`.
+- **Windows Host SSH Recovery Bridge (`/api/system/ssh/*`):** Optional TCP probe, bridge trigger, and PowerShell 5.1 watchdog script generator for Docker Desktop hosts.
 
 ---
 
 ## Services & Compose Profiles
 
-Control which modules run via `COMPOSE_PROFILES` in `.env` (default: `core,arr,usenet,debrid`).
+| Profile | Services |
+| :--- | :--- |
+| *(default)* | `jellyfin`, `seerr`, `sonarr`, `radarr`, `prowlarr`, `flaresolverr`, `bazarr`, `sabnzbd`, `rdtclient`, `media-medic` |
+| `extras` | Optional companion apps (`tracearr`, `miniflux`, `mealie`, `dockge`, etc. when enabled) |
 
-| Service | Port | Profile | Role |
-|---|---:|---|---|
-| **Media Medic** | `3090` | `core` | Gatekeeper, FFmpeg remux worker, Music Anomaly Auditor, Prowlarr Watchdog, Setup Wizard |
-| **Jellyfin** | `8096` | `core` | Media server (strictly `/data/Movies`, `/data/TV`, `/data/Music`) |
-| **Seerr** | `5055` | `arr` | Media discovery & request portal wired to Jellyfin, Radarr, Sonarr |
-| **Sonarr** | `8989` | `arr` | TV series automation (`Season {season:00}` enforced) |
-| **Radarr** | `7878` | `arr` | Movie automation |
-| **Prowlarr** | `9696` | `arr` | Unified indexer manager for Usenet & torrents |
-| **FlareSolverr** | `8191` | `arr` | Cloudflare challenge proxy for Prowlarr |
-| **SABnzbd** | `8080` | `usenet` | Usenet downloader with instant `*Arr` completion hook |
-| **RDT-Client** | `6500` | `debrid` | Real-Debrid / Premiumize / AllDebrid qBittorrent-compatible downloader |
-| **Tracearr** *(opt)* | `3210` | `ops` | Jellyfin playback analytics |
-| **Tugtainer** *(opt)* | `9412` | `ops` | Container update tracker (honors `dev.quenary.tugtainer.protected: "true"`) |
+All services use `restart: unless-stopped` and internal Docker DNS (never `host.docker.internal`).
 
 ---
 
-## Quick Start (5 Minutes)
+## Quick Start
 
-### 1. Clone the Template
 ```bash
-git clone https://github.com/GeneYuus/jellyserve-stack.git
+git clone [https://github.com/GeneYuus/jellyserve-stack.git](https://github.com/GeneYuus/jellyserve-stack.git)
 cd jellyserve-stack
-```
-
-### 2. Bootstrap Directories & `.env`
-**Linux / macOS:**
-```bash
-chmod +x scripts/setup.sh
-./scripts/setup.sh
-```
-
-**Windows (PowerShell):**
-```powershell
+./scripts/setup.sh      # Linux / macOS
+# or on Windows PowerShell:
 .\scripts\setup.ps1
 ```
 
-Edit `.env` to set your timezone and paths (always use **forward slashes**, even on Windows, e.g. `D:/Media`).
+Review `.env` (set `MEDIA_ROOT`, `CONFIG_ROOT`, `STAGING_ROOT`, `D_MIN_FREE_GB`, and API keys), then launch:
 
-### 3. Launch the Stack
 ```bash
-# Default prebuilt GHCR image
+# Pull prebuilt GHCR Media Medic image + stack
 docker compose up -d
 
-# Or build Media Medic from local source checkout
-docker compose -f docker-compose.yml -f compose.build-local.yml up -d --build
-
-# Optional GPU acceleration overrides (Linux)
+# Optional GPU overrides (Linux)
 docker compose -f docker-compose.yml -f compose.gpu-intel.yml up -d
 docker compose -f docker-compose.yml -f compose.gpu-nvidia.yml up -d
 ```
 
 ---
 
-## Post-Boot Wiring (Automated via Media Medic)
+## Post-Boot Wiring & Verification
 
-1. **Jellyfin (`:8096`):** Create **Movies** (`/data/Movies`), **Shows** (`/data/TV`), and **Music** (`/data/Music`). Create an API key under **Dashboard → API Keys**.
-2. **Prowlarr (`:9696`) + Downloaders (`:8080`, `:6500`):** Add your indexers and Usenet/Debrid credentials. Attach `sabnzbd-refresh-arr.py` in SABnzbd (`tv` & `movies` categories) and `/hooks/rdtclient-refresh-arr.sh` in RDT-Client for instant import triggers.
-3. **One-Click Auto-Wire in Media Medic (`:3090` → Pipeline → Setup & Stack):** Enter your API keys, run **Audit Stack**, preview the **Dry-Run Diff**, and click **Auto-Wire Stack**. Media Medic automatically registers Sonarr/Radarr webhooks, locks down Jellyfin Gatekeeper compliance, normalizes `Season {season:00}`, and verifies `ARR_PATH_MAPS`.
-4. **Seerr (`:5055`):** Connect `jellyfin:8096`, `radarr:7878` (`/data/Movies`), and `sonarr:8989` (`/data/TV`, **Enable Season Folders = ON**), then enable Telegram alerts under **Settings → Notifications → Telegram**.
-
----
-
-## Verification (6-Point Full-Pipeline Smoke Test)
+1. **Jellyfin (`:8096`):** Create Movies (`/data/Movies`), Shows (`/data/TV`), and Music (`/data/Music`), then generate an API key.
+2. **Prowlarr (`:9696`) + Downloaders (`:8080`, `:6500`):** Point completed paths at `/staging/sabnzbd` and `/staging/rdtclient` and attach the read-only `/hooks` scripts.
+3. **Media Medic (`:3090` -> Pipeline -> Setup & Doctor):** Add keys, run **Audit Stack** / **Pipeline Doctor**, and click **Auto-Wire Stack** to enforce Gatekeeper rules.
+4. **Seerr (`:5055`) & Bazarr (`:6767`):** Connect internal service names (`jellyfin:8096`, `radarr:7878`, `sonarr:8989`); keep Bazarr's standalone Telegram notifier disabled.
+5. **End-to-End Smoke Test:**
 
 ```bash
-./scripts/verify.sh        # Linux / macOS
-# or
-.\scripts\verify.ps1       # Windows PowerShell
+./scripts/verify.sh     # Linux / macOS
+.\scripts\verify.ps1   # Windows PowerShell
 ```
-
-Checks: Stack Audit & Gatekeeper compliance, Seerr Docker DNS reachability, Prowlarr Watchdog dry-run, Download Bridge, `ARR_PATH_MAPS` writability, and a live synthetic H.264 + DTS Radarr webhook → FFmpeg staged remux → post-swap loop suppression → automatic cleanup.
 
 ---
 
-## Operational Notes & Gotchas
+## Updating & Maintenance
 
+```bash
+docker compose pull --ignore-buildable --ignore-pull-failures
+docker compose up -d
+docker image prune -f
+```
+
+### Operational Notes
 - **Jellyfin v12.4+ Auth:** Always use `Authorization: MediaBrowser Token="<API_KEY>"` rather than standalone `X-Emby-Token`.
-- **RDT-Client Database Path:** `rogerfar/rdtclient` persists its live SQLite DB at `${MEDIA_ROOT}/db/rdtclient.db` (inside `/data/db`). Back it up alongside `${CONFIG_ROOT}`.
-- **FlareSolverr + Slow Trackers:** Cloudflared trackers (e.g., `1337x`, `RuTracker.org`) add 5–25s per interactive search because `*Arr` waits for the slowest enabled indexer. Give them lower priority (`45` vs. `1` for Usenet and `25` for fast torrents) and tag them with FlareSolverr.
-- **No `host.docker.internal`:** Sonarr and Radarr reject unrecognized `Host` headers with `HTTP 400`. Always use Compose service names (`radarr`, `sonarr`, `jellyfin`, `media-medic`).
-- **Publishing `media-medic` to GHCR:** Copy `docs/media-medic-ghcr-publish.yml` into `GeneYuus/media-medic/.github/workflows/docker-publish.yml` to automatically run all unit tests and publish multi-arch `ghcr.io/geneyuus/media-medic:latest` images on every push to `main`.
+- **RDT-Client DB:** Persisted inside `${MEDIA_ROOT}/db/rdtclient.db`; include it in config backups.
+- **Read-Only `/hooks:ro`:** Downloader scripts must never write temporary files or `__pycache__` into `/hooks`.
