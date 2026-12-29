@@ -33,8 +33,6 @@ services:
     container_name: media-medic
     profiles: ["core"]
     restart: unless-stopped
-    labels:
-      dev.quenary.tugtainer.protected: "true"
     ports:
       - "${MEDIA_MEDIC_PORT:-3090}:3090"
     environment:
@@ -45,6 +43,9 @@ services:
       TV_ROOT: /media/tv
       STAGING_ROOT: /staging
       ALWAYS_USE_STAGING: ${ALWAYS_USE_STAGING:-true}
+      D_MIN_FREE_GB: ${D_MIN_FREE_GB:-10.0}
+      BAZARR_URL: ${BAZARR_URL:-http://bazarr:6767}
+      BAZARR_API_KEY: ${BAZARR_API_KEY:-}
       ARR_AUTO_REMUX_ON_IMPORT: ${ARR_AUTO_REMUX_ON_IMPORT:-true}
       KEEP_LOSSLESS_AUDIO_DEFAULT: ${KEEP_LOSSLESS_AUDIO_DEFAULT:-true}
       FOREIGN_DEFAULT_AUDIO: ${FOREIGN_DEFAULT_AUDIO:-original}
@@ -123,6 +124,7 @@ services:
     ports:
       - "${SONARR_PORT:-8989}:8989"
     volumes:
+      - "${STAGING_ROOT}:/staging:rw"
       - "${CONFIG_ROOT}/sonarr:/config"
       - "${MEDIA_ROOT}:/data"
     networks:
@@ -138,6 +140,7 @@ services:
     ports:
       - "${RADARR_PORT:-7878}:7878"
     volumes:
+      - "${STAGING_ROOT}:/staging:rw"
       - "${CONFIG_ROOT}/radarr:/config"
       - "${MEDIA_ROOT}:/data"
     networks:
@@ -189,6 +192,7 @@ services:
     ports:
       - "${SABNZBD_PORT:-8080}:8080"
     volumes:
+      - "${STAGING_ROOT}:/staging:rw"
       - "${CONFIG_ROOT}/sabnzbd:/config"
       - "${MEDIA_ROOT}:/data"
       - "./scripts/hooks:/config/scripts:ro"
@@ -210,6 +214,7 @@ services:
       - "${RDTCLIENT_PORT:-6500}:6500"
     volumes:
       # NOTE: rogerfar/rdtclient persists its live SQLite DB at /data/db
+      - "${STAGING_ROOT}:/staging:rw"
       - "${MEDIA_ROOT}:/data"
       - "./scripts/hooks:/hooks:ro"
     networks:
