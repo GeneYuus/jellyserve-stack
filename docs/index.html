@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jellyserve Pipeline Demo - SABnzbd & Guardrails</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121926;
+      --panel-2: #182234;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: rgba(148, 163, 184, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(56,189,248,0.16), transparent), var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; }
+    header { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; }
+    h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 6px 0 0; max-width: 68ch; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-size: 0.78rem; padding: 5px 10px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--text); text-decoration: none;
+    }
+    .badge.ok { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .badge.warn { border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .node {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; cursor: pointer; transition: transform .15s ease, border-color .15s ease;
+    }
+    .node:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.55); }
+    .node.active { background: var(--panel-2); border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
+    .node-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .node-title { font-weight: 700; font-size: 0.98rem; }
+    .pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .pill.torrent { background: rgba(34,197,94,0.16); color: #86efac; }
+    .pill.gated { background: rgba(245,158,11,0.16); color: #fcd34d; }
+    .node-meta { color: var(--muted); font-size: 0.83rem; margin-top: 6px; }
+    .detail {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; display: grid; gap: 12px;
+    }
+    .detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+    .detail a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .detail a:hover { text-decoration: underline; }
+    pre {
+      margin: 0; padding: 14px; border-radius: 12px; background: #070b12;
+      border: 1px solid var(--border); overflow-x: auto; font-size: 0.84rem; color: #cbd5e1;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.86rem;
+    }
+    button.active { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Jellyserve Pipeline Preview</h1>
+        <p class="sub">Interactive architecture demo showing webhook auth, profile gating, torrent-only parity, and where SABnzbd sits in the stack.</p>
+      </div>
+      <div class="badges">
+        <span class="badge ok">Delay Profile 1: Torrent Only</span>
+        <span class="badge warn">SABnzbd: Gated / Standby</span>
+        <a class="badge" href="[https://github.com/GeneYuus/jellyserve-stack](https://github.com/GeneYuus/jellyserve-stack)">Repo</a>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="btn-auto" class="active" type="button">Auto Profile (4, 6)</button>
+      <button id="btn-manual" type="button">Manual Profile (1)</button>
+    </div>
+
+    <div class="grid" id="nodes"></div>
+
+    <section class="detail" id="detail">
+      <div class="detail-head">
+        <div>
+          <strong id="d-title">Media Medic</strong>
+          <span class="sub" id="d-role"> - Orchestrator & Telegram Card Engine</span>
+        </div>
+        <a id="d-link" href="[https://github.com/GeneYuus/media-medic](https://github.com/GeneYuus/media-medic)" target="_blank" rel="noreferrer">Open Repository -></a>
+      </div>
+      <p class="sub" id="d-desc" style="margin:0;"></p>
+      <pre id="d-code"></pre>
+    </section>
+  </div>
+
+  <script>
+    const SERVICES = [
+      {
+        id: "seerr", name: "Seerr", tag: "Source", cls: "torrent", port: ":5055",
+        url: "[https://github.com/seerr-team/seerr](https://github.com/seerr-team/seerr)",
+        desc: "Receives requests and emits authenticated webhooks with X-Media-Medic-Secret.",
+        code: { auto: "POST /api/webhooks/seerr -> MEDIA_AUTO_APPROVED (profile 4/6)", manual: "POST /api/webhooks/seerr -> MEDIA_APPROVED (profile 1)" }
+      },
+      {
+        id: "medic", name: "Media Medic", tag: "Orchestrator", cls: "torrent", port: ":3090",
+        url: "[https://github.com/GeneYuus/media-medic](https://github.com/GeneYuus/media-medic)",
+        desc: "Deduplicates webhooks, gates auto-search by profile, and streams Telegram trace cards.",
+        code: { auto: "AUTO_MOVIE_PROFILES=4,6 -> triggered: true", manual: "AUTO_MOVIE_PROFILES=4,6 -> triggered: false (manual_profile:1)" }
+      },
+      {
+        id: "radarr", name: "Radarr / Sonarr", tag: "Arrs", cls: "torrent", port: ":7878 / :8989",
+        url: "[https://github.com/Radarr/Radarr](https://github.com/Radarr/Radarr)",
+        desc: "Runs MoviesSearch/SeriesSearch with Delay Profile 1 (enableUsenet=false, enableTorrent=true).",
+        code: { auto: "MoviesSearch -> approved torrent candidates -> RDT-Client", manual: "Interactive Search only (no automatic grab)" }
+      },
+      {
+        id: "prowlarr", name: "Prowlarr", tag: "addOnly", cls: "torrent", port: ":9696",
+        url: "[https://github.com/Prowlarr/Prowlarr](https://github.com/Prowlarr/Prowlarr)",
+        desc: "Syncs indexers in addOnly mode so per-indexer enableAutomaticSearch flags do not drift.",
+        code: { auto: "syncLevel=addOnly | RuTracker, EXT, Knaben, SkTorrent, YTS", manual: "1337x & NZBgeek kept off during parity checks" }
+      },
+      {
+        id: "rdt", name: "RDT-Client", tag: "Active", cls: "torrent", port: "Torrent",
+        url: "[https://github.com/rogerfar/rdt-client](https://github.com/rogerfar/rdt-client)",
+        desc: "Primary download client for active torrent grabs (e.g., Vidocq 2001 on RDT-Client-Movies).",
+        code: { auto: "protocol=torrent client=RDT-Client-Movies status=downloading", manual: "Queued only when manually selected in Radarr/Sonarr" }
+      },
+      {
+        id: "sabnzbd", name: "SABnzbd", tag: "Usenet Standby", cls: "gated", port: "Usenet",
+        url: "[https://github.com/sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd)",
+        desc: "Usenet client kept in standby while Delay Profile 1 disables Usenet; ready if you opt into NZB routing.",
+        code: { auto: "enableUsenet=false (blocked by guardrails)", manual: "Available for explicit Usenet overrides if enabled" }
+      }
+    ];
+
+    let mode = "auto";
+    let activeId = "sabnzbd";
+
+    const nodesEl = document.getElementById("nodes");
+    const btnAuto = document.getElementById("btn-auto");
+    const btnManual = document.getElementById("btn-manual");
+
+    function render() {
+      btnAuto.classList.toggle("active", mode === "auto");
+      btnManual.classList.toggle("active", mode === "manual");
+      nodesEl.innerHTML = "";
+      for (const s of SERVICES) {
+        const div = document.createElement("div");
+        div.className = "node" + (s.id === activeId ? " active" : "");
+        div.innerHTML = `
+          <div class="node-top">
+            <span class="node-title">${s.name}</span>
+            <span class="pill ${s.cls}">${s.tag}</span>
+          </div>
+          <div class="node-meta">${s.port}</div>
+        `;
+        div.onclick = () => { activeId = s.id; render(); };
+        nodesEl.appendChild(div);
+      }
+      const cur = SERVICES.find(s => s.id === activeId) || SERVICES[0];
+      document.getElementById("d-title").textContent = cur.name;
+      document.getElementById("d-role").textContent = " - " + cur.tag;
+      document.getElementById("d-link").href = cur.url;
+      document.getElementById("d-link").textContent = "Open " + cur.name + " ->";
+      document.getElementById("d-desc").textContent = cur.desc;
+      document.getElementById("d-code").textContent = cur.code[mode];
+    }
+
+    btnAuto.onclick = () => { mode = "auto"; render(); };
+    btnManual.onclick = () => { mode = "manual"; render(); };
+    render();
+  </script>
+</body>
+</html>
