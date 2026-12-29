@@ -23,10 +23,10 @@ Designed for **one-command replication** across Linux, macOS, Windows (Docker De
 
 ---
 
-## Media Medic Capabilities (Passes 12?18)
+## Media Medic Capabilities (Passes 12-18)
 
 - **Are.na / `loc.al`-Parity UI:** CSS-first Tailwind v4 (`@aredotna/tokens`) across 4 palettes (`light`, `dark`, `dawn`, `dusk` + `system`/`twilight`), `--font-areal`, `tabular-nums`, 1px monochrome hairlines, and 360px single-column responsiveness for **nzb360** Custom Web Tabs.
-- **24-Check Pipeline Doctor (`GET /api/doctor`):** Audits Sonarr, Radarr, Jellyfin, Bazarr, Prowlarr, mount writability, `/staging` topology drift, downloader heartbeats, and Arr webhook parity?with one-click repair (`POST /api/doctor/sync-arr-webhooks`).
+- **24-Check Pipeline Doctor (`GET /api/doctor`):** Audits Sonarr, Radarr, Jellyfin, Bazarr, Prowlarr, mount writability, `/staging` topology drift, downloader heartbeats, and Arr webhook parity - with one-click repair (`POST /api/doctor/sync-arr-webhooks`).
 - **SSD Staging & Disk-Guard (`/api/staging/status`):** Keeps downloads and FFmpeg remuxes off spinning media drives (`/staging`, `/remux-work`, `/remux-out`), pauses before exhausting disk space, and sweeps abandoned temp dirs without touching downloader queues.
 - **Synthetic Dry-Run Simulator (`POST /api/pipeline/simulate`):** Walks full Movie/TV traces through every stage, SSE stream, and Telegram card preview with zero writes to `/media/*`.
 - **Windows Host SSH Recovery Bridge (`/api/system/ssh/*`):** Optional TCP probe, bridge trigger, and PowerShell 5.1 watchdog script generator for Docker Desktop hosts.
