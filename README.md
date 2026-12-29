@@ -1,4 +1,4 @@
-# Jellyserve ? Gatekeeper-Hardened Self-Hosted Media Pipeline
+# Jellyserve - Gatekeeper-Hardened Self-Hosted Media Pipeline
 
 A turnkey, cross-platform Docker Compose media stack built around **Media Medic** as an automated **Quality Gatekeeper**, SSD-staged lossless remux orchestrator, music library auditor, and unified control plane for **Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, FlareSolverr, SABnzbd, and RDT-Client**.
 
