@@ -13,12 +13,17 @@ staging/
 *.sqlite
 *.bak
 *.log
-
 # OS & editor junk
 .DS_Store
 ._*
 Thumbs.db
 .vscode/
 .idea/
-
 backups/
+logs/
+settings.patched.json
+seerr-settings-*.json
+*.env
+*.xml
+*secret*
+*token*
